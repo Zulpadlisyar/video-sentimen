@@ -5,7 +5,7 @@
  * Menangani: form submit, fetch API, render hasil, Chart.js pie chart.
  */
 
-const API_URL = "http://localhost:8000/analyze";
+const API_URL = "https://jo-lll-ai-video-analyzer-api.hf.space/analyze";
 
 // ─── State tab UI ─────────────────────────────────────────────────────────────
 let activeVideoTab   = "url";   // "url" | "file"
