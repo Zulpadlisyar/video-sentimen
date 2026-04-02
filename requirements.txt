@@ -1,0 +1,23 @@
+# ─── Web Framework ─────────────────────────────────────────────────────────────
+fastapi==0.110.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+
+# ─── Whisper (Speech-to-Text) ──────────────────────────────────────────────────
+openai-whisper==20231117
+
+# ─── HuggingFace (Summarization + IndoBERT Sentiment) ─────────────────────────
+transformers==4.40.0
+torch==2.2.2
+sentencepiece==0.1.99
+protobuf==4.25.3
+
+# ─── KeyBERT (Keyword Extraction) ──────────────────────────────────────────────
+keybert==0.8.4
+sentence-transformers==2.7.0
+
+# ─── Utilities ─────────────────────────────────────────────────────────────────
+pandas==2.2.1
+python-dotenv==1.0.1
+ffmpeg-python==0.2.0
+aiofiles==23.2.1

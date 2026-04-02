@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Sentiment Analyzer</title>
+  <meta name="description" content="Analisis konten video dan sentimen komentar pengguna berbahasa Indonesia menggunakan AI." />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f1a;
+      --surface:   #161927;
+      --card:      #1e2235;
+      --border:    #2a2f47;
+      --accent:    #6c63ff;
+      --accent2:   #00d2ff;
+      --positive:  #22c55e;
+      --negative:  #f43f5e;
+      --neutral:   #94a3b8;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    14px;
+      --transition: 0.25s ease;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a1d2e 0%, #0d0f1a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 0 24px;
+      text-align: center;
+    }
+    header .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    header .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    header h1 {
+      font-size: 1.6rem; font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    header p { color: var(--muted); font-size: 0.875rem; margin-top: 4px; }
+
+    /* ── Layout ───────────────────────────────────────────────────── */
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 16px 60px;
+    }
+
+    /* ── Card ─────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    /* ── Form ─────────────────────────────────────────────────────── */
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+
+    .tab-row {
+      display: flex; gap: 8px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px 16px; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); font-family: inherit; font-size: 0.82rem;
+      cursor: pointer; transition: var(--transition);
+    }
+    .tab-btn.active {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff; font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea,
+    input[type="file"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 100px; }
+
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+
+    /* ── Thumbnail Preview ────────────────────────────────────────── */
+    #thumbPreview {
+      display: none;
+      margin-top: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      animation: fadeSlideIn 0.3s ease forwards;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    #thumbPreview .thumb-inner {
+      display: flex;
+      gap: 0;
+      align-items: stretch;
+    }
+    #thumbImg {
+      width: 200px;
+      min-width: 180px;
+      object-fit: cover;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+    #thumbImg.loading {
+      opacity: 0.4;
+    }
+    .thumb-meta {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .thumb-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      width: fit-content;
+    }
+    .thumb-badge.yt { color: #f87171; border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); }
+    .thumb-badge.generic { color: var(--accent2); border-color: rgba(0,210,255,0.3); background: rgba(0,210,255,0.08); }
+    #thumbUrl {
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-all;
+      line-height: 1.5;
+    }
+    #thumbStatus {
+      font-size: 0.8rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .thumb-ready-flag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.75rem;
+      color: var(--positive);
+    }
+    @media (max-width: 600px) {
+      #thumbImg { width: 120px; min-width: 100px; }
+      .thumb-meta { padding: 12px; }
+    }
+
+    /* ── Divider ──────────────────────────────────────────────────── */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 18px 0; color: var(--muted); font-size: 0.8rem;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── Button ───────────────────────────────────────────────────── */
+    #analyzeBtn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent) 0%, #4f46e5 100%);
+      border: none; border-radius: 10px;
+      color: #fff; font-family: inherit; font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: opacity var(--transition), transform var(--transition);
+    }
+    #analyzeBtn:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+    #analyzeBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Loading ──────────────────────────────────────────────────── */
+    #loading {
+      display: none;
+      flex-direction: column; align-items: center; gap: 16px;
+      padding: 40px 0;
+    }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { color: var(--muted); font-size: 0.9rem; }
+
+    /* ── Error ────────────────────────────────────────────────────── */
+    #errorBox {
+      display: none;
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      border-radius: 10px;
+      padding: 16px 20px;
+      color: #f87171;
+      font-size: 0.875rem;
+      margin-bottom: 24px;
+    }
+
+    /* ── Results ──────────────────────────────────────────────────── */
+    #results { display: none; }
+    #results .section-title {
+      font-size: 1rem; font-weight: 600;
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    #results .section-title span { font-size: 1.1rem; }
+
+    /* Summary */
+    #summaryText {
+      line-height: 1.7;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    /* Topics */
+    #topicsContainer {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .topic-tag {
+      background: rgba(108, 99, 255, 0.15);
+      border: 1px solid rgba(108, 99, 255, 0.3);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 0.82rem;
+      color: #a5b4fc;
+    }
+
+    /* Sentiment */
+    .sentiment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .sentiment-bars { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+    .bar-row { display: flex; flex-direction: column; gap: 6px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.82rem; }
+    .bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+    .bar-fill.positif { background: var(--positive); }
+    .bar-fill.negatif { background: var(--negative); }
+    .bar-fill.netral  { background: var(--neutral); }
+
+    #chartWrap { height: 200px; display: flex; align-items: center; justify-content: center; }
+
+    /* Keywords */
+    #keywordsContainer { display: flex; flex-wrap: wrap; gap: 8px; }
+    .keyword-tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      color: var(--accent2);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .keyword-score {
+      font-size: 0.72rem;
+      background: rgba(0, 210, 255, 0.1);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--muted);
+    }
+
+    /* Insight */
+    #insightText {
+      line-height: 1.8;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    #insightText strong { color: var(--accent2); }
+    #insightText em { color: #a5b4fc; font-style: normal; }
+
+    /* Stats row */
+    .stats-row {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .stat-box {
+      flex: 1; min-width: 130px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-value { font-size: 1.5rem; font-weight: 700; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    /* Transcript toggle */
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+      user-select: none;
+      padding: 8px 0;
+    }
+    #transcriptText {
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.7;
+      margin-top: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .sentiment-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Header ──────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎬</div>
+    <h1>AI Video Analyzer</h1>
+  </div>
+  <p>Analisis konten video &amp; sentimen komentar berbahasa Indonesia</p>
+</header>
+
+<!-- ─── Main ─────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Form Input -->
+  <div class="card">
+    <p class="card-title">📥 Input</p>
+
+    <!-- Video source -->
+    <div class="form-group">
+      <label>Sumber Video (opsional — kosongkan untuk hanya analisis komentar)</label>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tabUrl" onclick="switchVideoTab('url')">🔗 URL Video</button>
+        <button class="tab-btn" id="tabFile" onclick="switchVideoTab('file')">📁 Upload File</button>
+      </div>
+      <div id="videoUrlPanel">
+        <input type="url" id="videoUrl" placeholder="https://youtube.com/watch?v=... atau URL video langsung" />
+        <p class="hint">Mendukung YouTube, TikTok, IG Reels, MP4, MP3. <br><b>Penting:</b> Jika fitur URL gagal karena blokir privasi dari TikTok/IG, silakan unduh video secara manual dan gunakan tab <b>Upload File</b>.</p>
+
+        <!-- Thumbnail Preview Card (ditampilkan setelah URL diketik) -->
+        <div id="thumbPreview">
+          <div class="thumb-inner">
+            <img id="thumbImg" src="" alt="Video thumbnail" />
+            <div class="thumb-meta">
+              <span id="thumbBadge" class="thumb-badge">🔗 URL</span>
+              <span id="thumbStatus">Memuat pratinjau…</span>
+              <span id="thumbUrl"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="videoFilePanel" style="display:none;">
+        <input type="file" id="videoFile" accept="video/*,audio/*" />
+      </div>
+    </div>
+
+    <div class="divider">KOMENTAR</div>
+
+    <!-- Comments source -->
+    <div class="form-group">
+      <div class="tab-row">
+        <button class="tab-btn active" id="tabText" onclick="switchCommentTab('text')">✏️ Copy-Paste</button>
+        <button class="tab-btn" id="tabCsv" onclick="switchCommentTab('csv')">📊 Upload CSV</button>
+      </div>
+      <div id="commentTextPanel">
+        <textarea id="commentsText" placeholder="Satu komentar per baris…&#10;Contoh:&#10;Videonya bagus dan informatif!&#10;Kurang jelas di bagian tengah.&#10;Mantap, lanjutkan!"></textarea>
+      </div>
+      <div id="commentCsvPanel" style="display:none;">
+        <input type="file" id="commentsCSV" accept=".csv" />
+        <p class="hint">CSV harus memiliki kolom bernama <code>comment</code> atau <code>komentar</code>.</p>
+      </div>
+    </div>
+
+    <button id="analyzeBtn" onclick="runAnalysis()">🔍 Analyze</button>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <p id="loadingMsg">Memproses… Whisper sedang mentranskrip video.</p>
+  </div>
+
+  <!-- Error -->
+  <div id="errorBox"></div>
+
+  <!-- ─── Results ─────────────────────────────────────────────────────────── -->
+  <div id="results">
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-value" id="statComments">—</div>
+        <div class="stat-label">Total Komentar</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="statTopics">—</div>
+        <div class="stat-label">Topik Utama</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="statKeywords">—</div>
+        <div class="stat-label">Keyword</div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card" id="summaryCard" style="display:none;">
+      <p class="card-title">📝 Ringkasan Video</p>
+      <div class="section-title"><span>🎬</span> Summary</div>
+      <p id="summaryText"></p>
+
+      <details style="margin-top:16px;">
+        <summary>Lihat transkrip lengkap</summary>
+        <p id="transcriptText"></p>
+      </details>
+    </div>
+
+    <!-- Topics -->
+    <div class="card" id="topicsCard" style="display:none;">
+      <p class="card-title">🏷️ Topik Utama</p>
+      <div id="topicsContainer"></div>
+    </div>
+
+    <!-- Sentiment -->
+    <div class="card" id="sentimentCard" style="display:none;">
+      <p class="card-title">💬 Analisis Sentimen</p>
+      <div class="sentiment-grid">
+        <div id="chartWrap">
+          <canvas id="sentimentChart"></canvas>
+        </div>
+        <div class="sentiment-bars">
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>✅ Positif</span>
+              <span id="pctPositif">0%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill positif" id="barPositif" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>❌ Negatif</span>
+              <span id="pctNegatif">0%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill negatif" id="barNegatif" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>⚪ Netral</span>
+              <span id="pctNetral">0%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill netral" id="barNetral" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keywords -->
+    <div class="card" id="keywordsCard" style="display:none;">
+      <p class="card-title">🔑 Keyword Utama</p>
+      <div id="keywordsContainer"></div>
+    </div>
+
+    <!-- Insight -->
+    <div class="card" id="insightCard" style="display:none;">
+      <p class="card-title">💡 Insight Gabungan</p>
+      <p id="insightText"></p>
+    </div>
+
+  </div><!-- /#results -->
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
